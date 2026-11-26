@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bootanimation Manager</title>
 <style>
-:root{--bg:#14141c;--card:#1f1f2b;--tx:#ecebf5;--mut:#9a98ad;--ac:#908dff;--bad:#ff6b6b;--ok:#6fd49a;--warn:#ffb86b}
+:root{--bg:#14141c;--card:#1f1f2b;--tx:#ecebf5;--mut:#9a98ad;--ac:#908dff;--bad:#ff6b6b;--ok:#6fd49a;--warn:#ffb86b;--line:#2f2f42}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding-bottom:150px}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid #2b2b3a}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
 h1{margin:0 0 8px;font-size:19px}
 h1 span{color:var(--ac)}
 .row{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px}
 #tabs .btn{flex:1 1 auto;padding:7px 6px;text-align:center}
 #upd.has::after{content:' \25CF';color:#ffb020;font-size:15px;vertical-align:1px}
 .row::-webkit-scrollbar{display:none}
-.btn{white-space:nowrap;flex:none;border:1px solid #3a3a52;background:var(--card);color:var(--tx);border-radius:999px;padding:7px 13px;font-size:13px}
+.btn{white-space:nowrap;flex:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 13px;font-size:13px}
 .btn.on{background:var(--ac);color:#101018;border-color:var(--ac)}
 .btn.pri{background:var(--ac);color:#101018;border:0;font-weight:600}
 .btn.red{background:#3a2326;border-color:#6a3338;color:#ffb3b3}
 .btn.ok{background:#1f3a2c;border-color:#2c5a43;color:var(--ok)}
 .btn:disabled{opacity:.45}
-input[type=search],input[type=text]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid #34344a;background:var(--card);color:var(--tx);font-size:15px;margin-top:8px}
+input[type=search],input[type=text]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:15px;margin-top:8px}
 .note{color:var(--mut);font-size:12.5px;margin:8px 14px}
 .banner{margin:10px;padding:10px 12px;border-radius:12px;background:#3a321f;color:var(--warn);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card{display:flex;gap:12px;margin:8px 10px;padding:10px;background:var(--card);border-radius:14px}
@@ -34,9 +34,9 @@ input[type=search],input[type=text]{width:100%;padding:10px 12px;border-radius:1
 .sub{font-size:12px;color:var(--mut);word-break:break-all}
 .tag{font-size:11px;border-radius:6px;padding:1px 7px;margin-right:4px}
 .t-new{background:#3a2b55;color:#d9b8ff;font-weight:600}
-.t-on{background:#1f3a2c;color:var(--ok)}.t-off{background:#2b2b3a;color:var(--mut)}.t-pend{background:#3a321f;color:var(--warn)}.t-rm{background:#3a2326;color:var(--bad)}.t-inst{background:#2b2b55;color:var(--ac)}
+.t-on{background:#1f3a2c;color:var(--ok)}.t-off{background:#2b2b3a;color:var(--mut)}.t-pend{background:#3a321f;color:var(--warn)}.t-rm{background:#3a2326;color:var(--bad)}.t-inst{background:var(--line);color:var(--ac)}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
-footer{position:fixed;left:0;right:0;bottom:0;background:#191924;border-top:1px solid #2f2f42;padding:8px 12px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px}
 #log{white-space:pre-wrap;font:11.5px/1.35 monospace;color:var(--mut);max-height:84px;overflow:auto}
 .err{color:var(--bad);padding:14px}
 </style>
@@ -103,6 +103,17 @@ function exec(cmd) {
     ksu.exec(cmd, '{}', cb);
   });
 }
+// colori scelti in Oxydian Theme (se installato): accento e sfondo; senza, restano quelli della pagina
+async function applyTheme() {
+  const r = await exec('getprop persist.oxytheme.accent; getprop persist.oxytheme.bg');
+  const hex = v => /^[0-9a-f]{6,8}$/i.test((v || '').trim()) ? v.trim().slice(-6) : null;
+  const out = (r.out || '').split(/\s+/);
+  const a = hex(out[0]), b = hex(out[1]);
+  const lighter = (h, p) => '#' + [0, 2, 4].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - p) + 255 * p).toString(16).padStart(2, '0')).join('');
+  const st = document.documentElement.style;
+  if (a) st.setProperty('--ac', '#' + a);
+  if (b) { st.setProperty('--bg', '#' + b); st.setProperty('--card', lighter(b, 0.05)); st.setProperty('--line', lighter(b, 0.14)); }
+}
 const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
 const bam = (...a) => exec(BAM + ' ' + a.map(q).join(' '));
 
@@ -110,7 +121,7 @@ function ask(msg) {
   return new Promise(res => {
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px';
-    d.innerHTML = '<div style="background:#1f1f2b;border-radius:16px;padding:18px;max-width:420px"><div id="m" style="margin-bottom:14px"></div><div style="text-align:right"><button class="btn" id="n">' + t('cancel') + '</button> <button class="btn pri" id="y">' + t('confirm') + '</button></div></div>';
+    d.innerHTML = '<div style="background:var(--card);border-radius:16px;padding:18px;max-width:420px"><div id="m" style="margin-bottom:14px"></div><div style="text-align:right"><button class="btn" id="n">' + t('cancel') + '</button> <button class="btn pri" id="y">' + t('confirm') + '</button></div></div>';
     d.querySelector('#m').textContent = msg;
     document.body.appendChild(d);
     d.querySelector('#n').onclick = () => { d.remove(); res(false); };
@@ -142,7 +153,7 @@ function showNews() {
   if (!list.length) return;
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px';
-  d.innerHTML = '<div style="background:#1f1f2b;border-radius:16px;padding:18px;max-width:420px;width:100%;max-height:80vh;overflow:auto">' +
+  d.innerHTML = '<div style="background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%;max-height:80vh;overflow:auto">' +
     '<div style="font-size:18px;font-weight:700;margin-bottom:4px">' + t('newTitle') + '</div>' +
     '<div class="sub" style="margin-bottom:10px">' + t('newIntro') + '</div>' +
     list.map(c => '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #2b2b3a"><span class="nm" style="font-size:15px">' + esc(niceName(c.name)) + '</span><span class="sub" style="white-space:nowrap">' + (c.size / 1048576).toFixed(1) + ' ' + t('size') + '</span></div>').join('') +
@@ -336,6 +347,7 @@ async function init() {
   if (Date.now() - last > 15 * 60 * 1000) checkUpdate(false);
 }
 $('#upd').addEventListener('click', () => checkUpdate(true));
+applyTheme();
 init();
 </script>
 </body>
